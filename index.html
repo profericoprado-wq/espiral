@@ -21,36 +21,77 @@ html
       width: 85%; max-width: 500px; border-radius: 12px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.6); z-index: 2;
     }
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Vídeo Flutuante AR</title>
+  <script src="https://aframe.io"></script>
+  <style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+    
+    /* Câmera real do celular no fundo */
+    #camera {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+    }
 
-    /* Botão inicial para liberar som e vídeo no celular */
+    /* Cena 3D transparente por cima da câmera */
+    a-scene {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 1; pointer-events: none;
+    }
+
+    /* Botão inicial (obrigatório no iPhone para liberar giroscópio e som) */
     #btn-iniciar {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      padding: 16px 28px; font-size: 18px; font-weight: bold;
+      padding: 16px 28px; font-size: 18px; font-weight: bold; font-family: sans-serif;
       color: #fff; background: #007bff; border: none; border-radius: 50px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 3; cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 10; cursor: pointer;
     }
   </style>
 </head>
 <body>
 
   <video id="camera" autoplay playsinline muted></video>
-  <video id="video-ar" src="./video.mp4" loop playsinline style="display: none;"></video>
-  <button id="btn-iniciar">▶ Iniciar Apresentação</button>
+  <button id="btn-iniciar">▶ Ver em Realidade Aumentada</button>
+
+  <a-scene embedded vr-mode-ui="enabled: false" renderer="alpha: true; antialias: true;">
+    <a-assets>
+      <video id="video-ar" src="./video.mp4" loop playsinline webkit-playsinline crossorigin="anonymous"></video>
+    </a-assets>
+
+    <!-- Câmera 3D que acompanha o movimento da mão/giroscópio -->
+    <a-camera position="0 1.6 0" look-controls="touchEnabled: false"></a-camera>
+
+    <!-- Tela do vídeo flutuando no espaço à frente (z = -3 metros) -->
+    <a-video 
+      src="#video-ar" 
+      position="0 1.6 -3" 
+      width="2.4" 
+      height="1.35">
+    </a-video>
+  </a-scene>
 
   <script>
     const camera = document.getElementById('camera');
     const videoAr = document.getElementById('video-ar');
     const btnIniciar = document.getElementById('btn-iniciar');
 
-    // Liga a câmera traseira do celular
+    // Liga a câmera traseira
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
       .then(stream => { camera.srcObject = stream; })
-      .catch(err => { alert('Por favor, permita o acesso à câmera para ver a apresentação.'); });
+      .catch(err => { alert('Permita o acesso à câmera para iniciar.'); });
 
-    // Inicia o vídeo com som quando o usuário toca no botão
     btnIniciar.addEventListener('click', () => {
+      // Pede permissão de giroscópio no iPhone (iOS 13+)
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().catch(console.error);
+      }
+
       btnIniciar.style.display = 'none';
-      videoAr.style.display = 'block';
       videoAr.play();
     });
   </script>
